@@ -1,4 +1,3 @@
-
 # Python virtual environment
 .venv/
 
@@ -19,3 +18,4 @@ __pycache__/
 # IDE and editor
 .vscode/
 .idea/
+
