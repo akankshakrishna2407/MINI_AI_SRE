@@ -1,0 +1,9 @@
+langgraph
+langchain[mcp,google-genai]
+fastapi
+uvicorn[standard]
+streamlit
+PyGithub
+pydantic
+python-dotenv
+pytest
