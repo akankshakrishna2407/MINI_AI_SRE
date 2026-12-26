@@ -20,15 +20,21 @@ class JsonFormatter(logging.Formatter):
             "file": None,
             "line": None,
             "traceback": None,
+            "status_code": getattr(record, "status_code", None),
+            "error_type": getattr(record, "error_type", None),
         }
 
-        if record.exc_info and record.exc_info[2] is not None:
-            frames = traceback.extract_tb(record.exc_info[2])
-            if frames:
-                last_frame = frames[-1]
-                log_entry["file"] = last_frame.filename
-                log_entry["line"] = last_frame.lineno
-            log_entry["traceback"] = self.formatException(record.exc_info)
+        if record.exc_info:
+            exc_type, _, exc_tb = record.exc_info
+            if exc_type is not None:
+                log_entry["error_type"] = exc_type.__name__
+                if exc_tb is not None:
+                    frames = traceback.extract_tb(exc_tb)
+                    if frames:
+                        last_frame = frames[-1]
+                        log_entry["file"] = last_frame.filename
+                        log_entry["line"] = last_frame.lineno
+                log_entry["traceback"] = self.formatException(record.exc_info)
 
         return json.dumps(log_entry)
 

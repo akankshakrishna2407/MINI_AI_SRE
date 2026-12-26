@@ -12,7 +12,7 @@ async def global_exception_handler(request: Request, exc: Exception):
     logger.error(
         str(exc),
         exc_info=exc,
-        extra={"endpoint": request.url.path},
+        extra={"endpoint": request.url.path, "status_code": 500},
     )
     return JSONResponse(
         status_code=500,
@@ -22,7 +22,10 @@ async def global_exception_handler(request: Request, exc: Exception):
 
 @app.get("/health")
 def health():
-    logger.info("Health check passed", extra={"endpoint": "/health"})
+    logger.info(
+        "Health check passed",
+        extra={"endpoint": "/health", "status_code": 200},
+    )
     return {"message": "Works fine"}
 
 
@@ -31,6 +34,6 @@ def divide(a: float, b: float):
     result = a / b
     logger.info(
         f"Divided {a} by {b} = {result}",
-        extra={"endpoint": f"/divide/{a}/{b}"},
+        extra={"endpoint": f"/divide/{a}/{b}", "status_code": 200},
     )
     return {"result": result}
