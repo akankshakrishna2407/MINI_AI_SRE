@@ -7,3 +7,5 @@ PyGithub
 pydantic
 python-dotenv
 pytest
+requests
+
