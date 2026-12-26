@@ -1,4 +1,5 @@
 # Python virtual environment
+venv/
 .venv/
 
 # Python cache
@@ -7,6 +8,9 @@ __pycache__/
 
 # Environment variables and secrets
 .env
+
+# Logs
+logs/
 
 # Database files
 *.db
@@ -18,4 +22,3 @@ __pycache__/
 # IDE and editor
 .vscode/
 .idea/
-
