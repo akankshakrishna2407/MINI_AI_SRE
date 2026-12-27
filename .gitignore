@@ -1,12 +1,13 @@
+```gitignore
+# Environment variables and secrets
+.env
+
 # Python virtual environment
 .venv/
 
 # Python cache
 __pycache__/
 *.py[cod]
-
-# Environment variables and secrets
-.env
 
 # Database files
 *.db
@@ -18,4 +19,4 @@ __pycache__/
 # IDE and editor
 .vscode/
 .idea/
-
+```
