@@ -1,20 +1,13 @@
-<<<<<<< HEAD
-
-
+```gitignore
+# Environment variables and secrets
 .env
-.venv/
-__pycache__/
-*.pyc
-=======
+
 # Python virtual environment
 .venv/
 
 # Python cache
 __pycache__/
 *.py[cod]
-
-# Environment variables and secrets
-.env
 
 # Database files
 *.db
@@ -26,5 +19,4 @@ __pycache__/
 # IDE and editor
 .vscode/
 .idea/
-
->>>>>>> 922593c9498d91c6de4a2da29c093a0675e1ecaa
+```
