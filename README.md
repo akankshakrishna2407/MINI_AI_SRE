@@ -12,3 +12,4 @@ Git changes, AI-based analysis, and evidence verification.
 - Member 1: Backend and Logs MCP
 - Member 2: Git MCP and AI Investigation
 - Member 3: Issues MCP, Human Approval, Database, and Streamlit UI
+
