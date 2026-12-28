@@ -1,6 +1,6 @@
 
 import streamlit as st
-from datetime import datetime
+from datetime import datetime, date
 
 # -----------------------------------
 # 1. PAGE CONFIGURATION
@@ -80,7 +80,79 @@ st.divider()
 
 
 # -----------------------------------
-# 5. INVESTIGATION REPORT
+# 5. INCIDENT AND TIME SELECTION
+# -----------------------------------
+
+st.header("2. Select Incident and Time Period")
+
+st.write(
+    "Select an incident and date range to view "
+    "the corresponding investigation records."
+)
+
+# Incident selection
+incident_options = ["INC-001"]
+
+selected_incident = st.selectbox(
+    "Select Incident ID",
+    incident_options
+)
+
+# Date selection
+date_col1, date_col2 = st.columns(2)
+
+with date_col1:
+    start_date = st.date_input(
+        "Start Date",
+        value=date(2026, 12, 25)
+    )
+
+with date_col2:
+    end_date = st.date_input(
+        "End Date",
+        value=date.today()
+    )
+
+# Retrieve button
+if st.button("Retrieve Investigation Records"):
+
+    if start_date > end_date:
+
+        st.error("Start date cannot be later than end date.")
+
+    else:
+
+        st.session_state.selected_incident = selected_incident
+        st.session_state.start_date = start_date
+        st.session_state.end_date = end_date
+        st.session_state.filters_submitted = True
+
+# Display selected filters
+if st.session_state.get("filters_submitted", False):
+
+    st.success("Investigation filters selected successfully!")
+
+    st.write(
+        f"**Incident:** {st.session_state.selected_incident}"
+    )
+
+    st.write(
+        f"**Date Range:** "
+        f"{st.session_state.start_date} to "
+        f"{st.session_state.end_date}"
+    )
+
+    st.info(
+        "Database record retrieval will be connected "
+        "during Day 5."
+    )
+
+st.divider()
+
+
+
+# -----------------------------------
+# 6. INVESTIGATION REPORT
 # -----------------------------------
 
 st.header("2. Investigation Report")
