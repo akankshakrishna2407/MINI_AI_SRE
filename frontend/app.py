@@ -1,7 +1,14 @@
 
 import streamlit as st
 from datetime import datetime, date
+from pathlib import Path
+import sys
+import json;
+# Add the project root directory to Python's import path
+BASE_DIR = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(BASE_DIR))
 
+from database.db import fetch_investigation_reports
 # -----------------------------------
 # 1. PAGE CONFIGURATION
 # -----------------------------------
@@ -91,7 +98,7 @@ st.write(
 )
 
 # Incident selection
-incident_options = ["INC-001"]
+incident_options = ["INC-001", "INC-002"]
 
 selected_incident = st.selectbox(
     "Select Incident ID",
@@ -127,10 +134,12 @@ if st.button("Retrieve Investigation Records"):
         st.session_state.end_date = end_date
         st.session_state.filters_submitted = True
 
-# Display selected filters
+# Display retrieved investigation records
+
+
 if st.session_state.get("filters_submitted", False):
 
-    st.success("Investigation filters selected successfully!")
+    st.success("Investigation filters applied successfully!")
 
     st.write(
         f"**Incident:** {st.session_state.selected_incident}"
@@ -142,49 +151,127 @@ if st.session_state.get("filters_submitted", False):
         f"{st.session_state.end_date}"
     )
 
-    st.info(
-        "Database record retrieval will be connected "
-        "during Day 5."
+    reports = fetch_investigation_reports(
+        st.session_state.selected_incident,
+        st.session_state.start_date,
+        st.session_state.end_date
     )
 
-st.divider()
+    if reports:
 
+        st.subheader("Retrieved Investigation Records")
 
+        for report in reports:
+
+            with st.expander(
+                f"Report {report[0]} - {report[1]} ({report[2]})"
+            ):
+
+                st.write("**Problem Summary:**", report[3])
+                st.write("**Possible Root Causes:**", report[4])
+                st.write("**Recommended Actions:**", report[5])
+                st.write("**Confirmed Findings:**", report[6])
+                st.write("**Unverified Hypotheses:**", report[7])
+                st.write("**Missing Evidence:**", report[8])
+                st.write("**Verification Status:**", report[9])
+                st.write("**Approval Status:**", report[11])
+                st.write("**Created At:**", report[13])
+
+        # Select one report for detailed review
+        st.subheader("Choose a report for detailed review")
+
+        report_options = {
+            f"Report {report[0]} - {report[1]} ({report[2]})": report
+            for report in reports
+        }
+
+        selected_report_label = st.selectbox(
+            "Select investigation report",
+            list(report_options.keys())
+        )
+
+        st.session_state.active_report = report_options[
+            selected_report_label
+        ]
+
+    else:
+
+        st.warning(
+            "No investigation records found for the selected filters."
+        )
 
 # -----------------------------------
 # 6. INVESTIGATION REPORT
 # -----------------------------------
 
-st.header("2. Investigation Report")
+st.header("3. Investigation Report")
 
-st.subheader("Incident Summary")
+if "active_report" in st.session_state:
 
-st.write(
-    "The application is experiencing increased response time "
-    "and unexpected delays."
-)
+    report = st.session_state.active_report
 
-st.subheader("Possible Root Cause")
+    st.subheader("Incident Summary")
 
-st.warning(
-    "Possible cause: High database query latency or "
-    "increased server resource utilization. "
-    "The root cause is not yet confirmed."
-)
+    st.write("**Incident ID:**", report[1])
+    st.write("**Severity:**", report[2])
+    st.write("**Problem Summary:**", report[3])
 
-st.subheader("Investigation Findings")
+    st.subheader("Possible Root Causes")
 
-findings_col1, findings_col2 = st.columns(2)
+    root_causes = json.loads(report[4] or "[]")
 
-with findings_col1:
-    st.info("Finding 1: Application response time is higher than expected.")
+    for cause in root_causes:
+        st.warning(cause)
 
-    st.info("Finding 2: CPU utilization is approximately 85%.")
+    st.subheader("Confirmed Findings")
 
-with findings_col2:
-    st.info("Finding 3: Memory utilization is approximately 72%.")
+    confirmed_findings = json.loads(report[6] or "[]")
 
-    st.info("Finding 4: Database latency needs further investigation.")
+    for finding in confirmed_findings:
+        st.success(finding)
+
+    st.subheader("Unverified Hypotheses")
+
+    hypotheses = json.loads(report[7] or "[]")
+
+    for hypothesis in hypotheses:
+        st.warning(hypothesis)
+
+    st.subheader("Missing Evidence")
+
+    missing_evidence = json.loads(report[8] or "[]")
+
+    for evidence in missing_evidence:
+        st.info(evidence)
+
+    st.subheader("Recommended Actions")
+
+    recommended_actions = json.loads(report[5] or "[]")
+
+    for i, action in enumerate(recommended_actions, start=1):
+        st.write(f"{i}. {action}")
+
+    st.subheader("Verification Status")
+    st.write(report[9])
+
+    st.subheader("Review Readiness")
+
+    if report[10]:
+        st.success("Ready for human review.")
+    else:
+        st.warning("Not ready for human review.")
+
+    st.subheader("Approval Status")
+    st.write(report[11])
+
+    st.subheader("Reviewer Feedback")
+    st.write(report[12] or "No reviewer feedback yet.")
+
+    st.caption(f"Created At: {report[13]}")
+
+else:
+
+    st.info("Select an investigation report above to view its details.")
 
 # -----------------------------------
 # ADDITIONAL INVESTIGATION REPORT

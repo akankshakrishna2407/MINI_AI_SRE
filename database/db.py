@@ -32,7 +32,8 @@ def create_investigation_reports_table():
             verification_status TEXT,
             ready_for_review INTEGER,
             approval_status TEXT DEFAULT 'Pending',
-            reviewer_feedback TEXT DEFAULT ''
+            reviewer_feedback TEXT DEFAULT '',
+            created_at TEXT
         )
     """)
 
@@ -119,7 +120,50 @@ def create_investigation_history_table():
 
     print("Investigation history table created successfully!")
 
+def add_created_at_column():
 
+    connection = get_connection()
+    cursor = connection.cursor()
+
+    cursor.execute("PRAGMA table_info(investigation_reports)")
+    columns = [column[1] for column in cursor.fetchall()]
+
+    if "created_at" not in columns:
+        cursor.execute("""
+            ALTER TABLE investigation_reports
+            ADD COLUMN created_at TEXT
+        """)
+
+        connection.commit()
+        print("created_at column added successfully!")
+
+    else:
+        print("created_at column already exists!")
+
+    connection.close()
+def fetch_investigation_reports(incident, start_date, end_date):
+
+    connection = get_connection()
+    cursor = connection.cursor()
+
+    cursor.execute("""
+        SELECT *
+        FROM investigation_reports
+        WHERE incident = ?
+        AND created_at >= ?
+        AND created_at <= ?
+        ORDER BY created_at DESC
+    """, (
+        incident,
+        f"{start_date} 00:00:00",
+        f"{end_date} 23:59:59"
+    ))
+
+    reports = cursor.fetchall()
+
+    connection.close()
+
+    return reports
 
 if __name__ == "__main__":
 
@@ -127,3 +171,4 @@ if __name__ == "__main__":
     create_github_evidence_table()
     create_approval_records_table()
     create_investigation_history_table()
+    add_created_at_column()
