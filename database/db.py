@@ -165,6 +165,88 @@ def fetch_investigation_reports(incident, start_date, end_date):
 
     return reports
 
+from datetime import datetime
+
+
+def save_approval(report_id, decision, reviewer_feedback):
+
+    connection = get_connection()
+    cursor = connection.cursor()
+
+    current_time = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+
+    try:
+        # Check whether the report is ready for review
+        cursor.execute("""
+            SELECT ready_for_review
+            FROM investigation_reports
+            WHERE report_id = ?
+        """, (report_id,))
+
+        result = cursor.fetchone()
+
+        if result is None:
+            raise ValueError("Investigation report not found.")
+
+        if result[0] != 1:
+            raise ValueError("Report is not ready for human approval.")
+
+        # Update the main investigation report
+        cursor.execute("""
+            UPDATE investigation_reports
+            SET approval_status = ?,
+                reviewer_feedback = ?
+            WHERE report_id = ?
+        """, (decision, reviewer_feedback, report_id))
+
+        # Store the approval decision
+        cursor.execute("""
+            INSERT INTO approval_records
+            (report_id, decision, reviewer_feedback, decided_at)
+            VALUES (?, ?, ?, ?)
+        """, (report_id, decision, reviewer_feedback, current_time))
+
+        # Store the activity in investigation history
+        cursor.execute("""
+            INSERT INTO investigation_history
+            (report_id, activity, status, updated_at)
+            VALUES (?, ?, ?, ?)
+        """, (
+            report_id,
+            f"Investigation {decision.lower()} by reviewer",
+            decision,
+            current_time
+        ))
+
+        connection.commit()
+
+    except Exception:
+        connection.rollback()
+        raise
+
+    finally:
+        connection.close()
+
+ 
+def fetch_investigation_history(report_id):
+
+    connection = get_connection()
+    cursor = connection.cursor()
+
+    cursor.execute("""
+        SELECT activity, status, updated_at
+        FROM investigation_history
+        WHERE report_id = ?
+        ORDER BY updated_at DESC
+    """, (report_id,))
+
+    history = cursor.fetchall()
+
+    connection.close()
+
+    return history
+       
+
 if __name__ == "__main__":
 
     create_investigation_reports_table()

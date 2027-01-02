@@ -7,8 +7,11 @@ import json;
 # Add the project root directory to Python's import path
 BASE_DIR = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(BASE_DIR))
-
-from database.db import fetch_investigation_reports
+from database.db import (
+    fetch_investigation_reports,
+    save_approval,
+    fetch_investigation_history
+)
 # -----------------------------------
 # 1. PAGE CONFIGURATION
 # -----------------------------------
@@ -430,68 +433,63 @@ with vcol3:
 st.divider()
 
 
+
 # -----------------------------------
 # 7. HUMAN APPROVAL SECTION
 # -----------------------------------
 
 st.header("4. Human Approval")
 
-st.write(
-    "Review the investigation report and decide "
-    "whether to approve or reject the recommendation."
-)
+if "active_report" in st.session_state:
 
-st.write(f"**Current Decision:** {st.session_state.decision}")
+    report = st.session_state.active_report
+    report_id = report[0]
 
-approve_col, reject_col = st.columns(2)
+    st.write("Review the investigation report before making a decision.")
 
-with approve_col:
+    reviewer_feedback = st.text_area(
+        "Reviewer Feedback",
+        placeholder="Enter your comments or suggestions here..."
+    )
 
-    if st.button("✅ Approve Investigation", use_container_width=True):
+    current_decision = report[11]
 
-        if st.session_state.decision != "Approved":
+    st.write(f"**Current Decision:** {current_decision}")
 
-            st.session_state.decision = "Approved"
+    approve_col, reject_col = st.columns(2)
 
-            st.session_state.history.append({
-                "Time": datetime.now().strftime("%d %b %Y %H:%M"),
-                "Activity": "Investigation approved by reviewer",
-                "Status": "Approved"
-            })
+    with approve_col:
 
-        st.rerun()
+        if st.button("✅ Approve Investigation", use_container_width=True):
 
-with reject_col:
+            save_approval(
+                report_id,
+                "Approved",
+                reviewer_feedback
+            )
 
-    if st.button("❌ Reject Investigation", use_container_width=True):
+            st.success("Investigation approved and saved!")
 
-        if st.session_state.decision != "Rejected":
+            st.rerun()
 
-            st.session_state.decision = "Rejected"
+    with reject_col:
 
-            st.session_state.history.append({
-                "Time": datetime.now().strftime("%d %b %Y %H:%M"),
-                "Activity": "Investigation rejected by reviewer",
-                "Status": "Rejected"
-            })
+        if st.button("❌ Reject Investigation", use_container_width=True):
 
-        st.rerun()
+            save_approval(
+                report_id,
+                "Rejected",
+                reviewer_feedback
+            )
 
+            st.warning("Investigation rejected and saved!")
 
-if st.session_state.decision == "Approved":
-
-    st.success("Investigation approved by human reviewer.")
-
-elif st.session_state.decision == "Rejected":
-
-    st.error("Investigation rejected. No action will be executed.")
+            st.rerun()
 
 else:
 
-    st.info("Waiting for human approval.")
+    st.info("Select an investigation report before approving or rejecting it.")
 
-
-st.divider()
 
 
 # -----------------------------------
@@ -500,28 +498,39 @@ st.divider()
 
 st.header("5. GitHub Issue Status")
 
-if st.session_state.decision == "Approved":
+if "active_report" in st.session_state:
 
-    st.info(
-        "Investigation approved. Ready for future GitHub integration. "
-        "No GitHub issue has been created in this mock-up."
-    )
+    report = st.session_state.active_report
+    approval_status = report[11]
 
-elif st.session_state.decision == "Rejected":
+    if approval_status == "Approved":
 
-    st.error(
-        "Investigation rejected. GitHub issue has not been created."
-    )
+        st.success(
+            "Investigation approved by human reviewer."
+        )
+
+        st.info(
+            "Ready for future GitHub integration. "
+            "No GitHub issue has been created yet."
+        )
+
+    elif approval_status == "Rejected":
+
+        st.error(
+            "Investigation rejected. "
+            "GitHub issue has not been created."
+        )
+
+    else:
+
+        st.warning(
+            "GitHub issue status: Not Created. "
+            "Waiting for human approval."
+        )
 
 else:
 
-    st.warning(
-        "GitHub issue status: Not Created. "
-        "Waiting for human approval."
-    )
-
-
-st.divider()
+    st.info("Select an investigation report first.")
 
 
 # -----------------------------------
@@ -532,12 +541,37 @@ st.header("6. Investigation History")
 
 st.write("Timeline of incident investigation activities.")
 
-st.dataframe(
-    st.session_state.history,
-    use_container_width=True,
-    hide_index=True
-)
+if "active_report" in st.session_state:
 
+    report = st.session_state.active_report
+    report_id = report[0]
+
+    history = fetch_investigation_history(report_id)
+
+    if history:
+
+        history_data = [
+            {
+                "Time": item[2],
+                "Activity": item[0],
+                "Status": item[1]
+            }
+            for item in history
+        ]
+
+        st.dataframe(
+            history_data,
+            use_container_width=True,
+            hide_index=True
+        )
+
+    else:
+
+        st.info("No investigation history available.")
+
+else:
+
+    st.info("Select an investigation report to view its history.")
 
 # -----------------------------------
 # 10. FOOTER
